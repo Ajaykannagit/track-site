@@ -210,7 +210,7 @@ export function MultiMaterialPoDialog({
       const item = { ...next[index], [field]: value } as PoLineItem;
       const qty = Number(item.quantity ?? 0);
       const rate = Number(item.rate ?? 0);
-      item.amount = Math.round(qty * rate * 100) / 100;
+      item.amount = Number((qty * rate).toFixed(2));
       next[index] = item;
       return next;
     });
@@ -228,17 +228,20 @@ export function MultiMaterialPoDialog({
     setItems((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const subtotal = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const subtotal = Number(items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0).toFixed(2));
   // Calculate item-wise GST (or fallback to PO-level taxPercent)
-  const taxAmount = Math.round(
+  const taxAmount = Number(
     items.reduce((sum, item) => {
-      const rateGst = (item as any).gst_percent !== undefined ? Number((item as any).gst_percent) : Number(taxPercent || 0);
+      const rateGst =
+        (item as any).gst_percent !== undefined && (item as any).gst_percent !== null
+          ? Number((item as any).gst_percent)
+          : Number(taxPercent || 0);
       return sum + ((Number(item.amount) || 0) * rateGst) / 100;
-    }, 0) * 100
-  ) / 100;
-  const subtotalWithGst = Math.round((subtotal + taxAmount) * 100) / 100;
+    }, 0).toFixed(2)
+  );
+  const subtotalWithGst = Number((subtotal + taxAmount).toFixed(2));
   const parsedTravel = Number(travelCharges) || 0;
-  const totalAmount = Math.round((subtotalWithGst + parsedTravel) * 100) / 100;
+  const totalAmount = Number((subtotalWithGst + parsedTravel).toFixed(2));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

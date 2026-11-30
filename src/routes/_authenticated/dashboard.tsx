@@ -231,16 +231,16 @@ function Dashboard() {
     "attendance_view",
     {
       select: "project_id,calculated_wage",
-      enabled: isMD,
+      enabled: isMD || permissions.canViewProjectFinancials,
     },
   );
   const allReceipts = useRows<MaterialReceiptRow>("material_receipts_view", {
     select: "id,receipt_number,receipt_date,total_amount,project_id,supplier_id",
-    enabled: isMD,
+    enabled: isMD || permissions.canViewProjectFinancials,
   });
   const allBills = useRows<{ project_id: string | null; net_amount: number }>("contractor_bills", {
     select: "project_id,net_amount",
-    enabled: isMD,
+    enabled: isMD || permissions.canViewProjectFinancials,
   });
   const allQuotations = useRows<{ project_id: string; amount: number; status: string }>("project_quotations", {
     select: "project_id,amount,status,deleted_at",
@@ -319,9 +319,9 @@ function Dashboard() {
       (cp) =>
         !(cp as any).deleted_at &&
         !(cp as any).is_void &&
-        (cp.status === "received" ||
-          cp.status === "confirmed" ||
-          cp.status === "completed" ||
+        (cp.status?.toLowerCase() === "received" ||
+          cp.status?.toLowerCase() === "confirmed" ||
+          cp.status?.toLowerCase() === "completed" ||
           !cp.status)
     ),
     (cp) => {

@@ -95,7 +95,9 @@ function ProjectsPage() {
     if (statusFilter !== "all") {
       list = list.filter((p) => p.status === statusFilter);
     }
-    if (clientFilter !== "all") {
+    if (clientFilter === "unassigned") {
+      list = list.filter((p) => !p.client_id);
+    } else if (clientFilter !== "all") {
       list = list.filter((p) => p.client_id === clientFilter);
     }
     return list;
@@ -356,6 +358,7 @@ function ProjectsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Clients</SelectItem>
+                <SelectItem value="unassigned">— No Client Assigned —</SelectItem>
                 {(clients.data ?? []).map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.name}

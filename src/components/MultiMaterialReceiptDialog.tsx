@@ -337,10 +337,16 @@ export function MultiMaterialReceiptDialog({
               (sum: number, r: any) => sum + Number(r.total_amount ?? 0),
               0
             );
+            // Include current receipt's total_amount if it's new and not yet in poReceipts
+            const existingInDb = (poReceipts ?? []).some((r: any) => r.id === savedReceiptId);
+            const totalReceivedToDate = existingInDb
+              ? receivedTotal
+              : receivedTotal + totalAmount;
+
             const nextStatus =
-              poTotal > 0 && receivedTotal >= poTotal - 0.01
+              poTotal > 0 && totalReceivedToDate >= poTotal - 0.01
                 ? "received"
-                : receivedTotal > 0
+                : totalReceivedToDate > 0
                 ? "partially_received"
                 : poRow.status;
             if (nextStatus !== poRow.status) {

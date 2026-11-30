@@ -684,7 +684,7 @@ function AttendanceWeeklySheetPage() {
       toast.error("Please enter a valid payment amount.");
       return;
     }
-    if (amount > wagePayModal.wageBalance) {
+    if (Math.round(amount * 100) > Math.round(wagePayModal.wageBalance * 100)) {
       toast.error(`Amount (${currency(amount)}) exceeds outstanding balance (${currency(wagePayModal.wageBalance)}). Please enter a lesser amount.`);
       return;
     }

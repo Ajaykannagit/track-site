@@ -1167,6 +1167,14 @@ function ContractorsPage() {
               onSubmit={async (values) => {
                 const gross = Number(values["gross_amount"] ?? 0);
                 const deductions = Number(values["deductions"] ?? 0);
+                if (gross <= 0) {
+                  toast.error("Gross bill amount must be greater than zero.");
+                  return;
+                }
+                if (deductions > gross) {
+                  toast.error("Deductions cannot exceed gross amount.");
+                  return;
+                }
                 await saveBill.mutateAsync({
                   values: {
                     ...values,

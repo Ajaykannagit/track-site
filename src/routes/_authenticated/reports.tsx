@@ -20,8 +20,9 @@ import { Badge } from "@/components/ui/badge";
 import { Party360Dialog, type Party360Type } from "@/components/Party360Dialog";
 import { useAccountBalances, useRows, sum } from "@/lib/db";
 import { currency, dateFmt, monthStart, today } from "@/lib/format";
-import { Printer, RotateCcw, Building2, Users, Truck, Landmark, FileText } from "lucide-react";
+import { Printer, RotateCcw, Building2, Users, Truck, Landmark, FileText, BarChart3 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { ZohoProfitLossView, type ZohoPLExpenseItem } from "@/components/ZohoProfitLossView";
 
 export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({
@@ -165,6 +166,12 @@ function ReportsPage() {
     enabled: permissions.canViewProfitAndLoss,
   });
   const mdInvestments = useRows<any>("md_investments", {
+    enabled: permissions.canViewProfitAndLoss,
+  });
+  const subcontractorPayments = useRows<any>("subcontractor_payments", {
+    enabled: permissions.canViewProfitAndLoss,
+  });
+  const wagePayments = useRows<any>("labour_wage_payments", {
     enabled: permissions.canViewProfitAndLoss,
   });
 
@@ -323,6 +330,117 @@ function ReportsPage() {
       .filter((r) => r.poCount > 0 || r.grnCount > 0 || r.paidTotal > 0);
   }, [suppliers.data, pos.data, receipts.data, supplierPayments.data]);
 
+  // Tab 5: Zoho Profit and Loss Data Aggregation
+  const zohoPLExpenses = useMemo<ZohoPLExpenseItem[]>(() => {
+    const list: ZohoPLExpenseItem[] = [];
+
+    // Helper map to standard Zoho COA
+    const toZohoHead = (cat: string) => {
+      const c = (cat || "").toLowerCase();
+      if (c.includes("market") || c.includes("advertis")) return "Advertising and Marketing";
+      if (c.includes("audit")) return "Audit Fees";
+      if (c.includes("auto") || c.includes("vehicle")) return "Automobile Expense";
+      if (c.includes("bad debt")) return "Bad Debt";
+      if (c.includes("bank charge") || c.includes("bank fee")) return "Bank Fees and Charges";
+      if (c.includes("commiss")) return "Commission";
+      if (c.includes("consult")) return "Consultant Expense";
+      if (c.includes("fuel") || c.includes("diesel") || c.includes("petrol") || c.includes("mileage")) return "Fuel/Mileage Expenses";
+      if (c.includes("it") || c.includes("internet") || c.includes("software")) return "IT and Internet Expenses";
+      if (c.includes("lodg") || c.includes("hotel") || c.includes("room")) return "Lodging";
+      if (c.includes("food") || c.includes("meal") || c.includes("entertain")) return "Meals and Entertainment";
+      if (c.includes("postage") || c.includes("courier")) return "Postage";
+      if (c.includes("print") || c.includes("stationery")) return "Printing and Stationery Expense";
+      if (c.includes("consumab") || c.includes("tool") || c.includes("raw material") || c.includes("material")) return "Raw Materials And Consumables";
+      if (c.includes("salary") || c.includes("wage")) return "Salaries and Employee Wages";
+      if (c.includes("rent") || c.includes("machin")) return "Rent Expense";
+      if (c.includes("repair") || c.includes("maint")) return "Repairs and Maintenance";
+      if (c.includes("tax") || c.includes("gst") || c.includes("tds")) return "Tax Paid Expense";
+      if (c.includes("transport") || c.includes("loading") || c.includes("unloading")) return "Transportation Expense";
+      if (c.includes("travel")) return "Travel Expense";
+      if (c.includes("depreciation") || c.includes("amort")) return "Depreciation Expense";
+      return cat || "Other Expenses";
+    };
+
+    const pName = (id: string | null) => (projects.data ?? []).find((p) => p.id === id)?.name || "General / Head Office";
+
+    // 1. Operational & Site Expenses
+    for (const exp of expenses.data ?? []) {
+      if ((exp as any).is_void || (exp as any).deleted_at) continue;
+      list.push({
+        id: `exp-${exp.id}`,
+        date: exp.expense_date,
+        account: toZohoHead(exp.category),
+        amount: Number(exp.amount || 0),
+        project_id: exp.project_id,
+        projectName: pName(exp.project_id),
+        party: exp.project_id ? "Site Expense" : "Head Office Expense",
+        notes: exp.description || exp.category,
+      });
+    }
+
+    // 2. Material Receipts & Supplier Bills -> Raw Materials And Consumables
+    for (const rec of receipts.data ?? []) {
+      if ((rec as any).is_void || (rec as any).deleted_at) continue;
+      list.push({
+        id: `rec-${rec.id}`,
+        date: rec.receipt_date,
+        account: "Raw Materials And Consumables",
+        amount: Number(rec.total_amount || 0),
+        project_id: rec.project_id,
+        projectName: pName(rec.project_id),
+        party: "Material Supplier",
+        notes: `Receipt ${rec.receipt_number || ""}`,
+      });
+    }
+
+    // 3. Contractor Bills -> Repairs & Maintenance / Subcontractor
+    for (const b of bills.data ?? []) {
+      if ((b as any).is_void || (b as any).deleted_at) continue;
+      list.push({
+        id: `bill-${b.id}`,
+        date: b.bill_date,
+        account: "Repairs and Maintenance",
+        amount: Number(b.net_amount || 0),
+        project_id: b.project_id,
+        projectName: pName(b.project_id),
+        party: "Contractor Bill",
+        notes: `Bill ${b.bill_number || ""}`,
+      });
+    }
+
+    // 4. Labour Wages -> Salaries and Employee Wages
+    for (const att of attendance.data ?? []) {
+      if ((att as any).is_void || (att as any).deleted_at) continue;
+      if (Number(att.calculated_wage || 0) > 0) {
+        list.push({
+          id: `att-${att.id}`,
+          date: att.attendance_date,
+          account: "Salaries and Employee Wages",
+          amount: Number(att.calculated_wage || 0),
+          project_id: att.project_id,
+          projectName: pName(att.project_id),
+          party: "Labour Attendance",
+          notes: "Daily wage muster",
+        });
+      }
+    }
+
+    return list;
+  }, [expenses.data, receipts.data, bills.data, attendance.data, projects.data]);
+
+  const zohoPLIncome = useMemo(() => {
+    return (clientPayments.data ?? [])
+      .filter((cp: any) => !cp.is_void && !cp.deleted_at && cp.payment_date >= from && cp.payment_date <= to)
+      .map((cp: any) => ({
+        id: cp.id,
+        date: cp.payment_date,
+        account: cp.payment_category === "reversal" ? "Sales Return" : "Operating Revenue / Sales",
+        amount: cp.payment_category === "reversal" ? -Number(cp.amount || 0) : Number(cp.amount || 0),
+        projectName: (projects.data ?? []).find((p) => p.id === cp.project_id)?.name,
+        party: cp.receipt_number || "Client Receipt",
+      }));
+  }, [clientPayments.data, from, to, projects.data]);
+
   const loading =
     projects.isLoading ||
     expenses.isLoading ||
@@ -359,7 +477,7 @@ function ReportsPage() {
         other,
         cost,
         profit,
-        margin: value ? (profit / value) * 100 : 0,
+        margin: value > 0 ? (profit / value) * 100 : 0,
       };
     });
   }, [projects.data, attendance.data, receipts.data, bills.data, expenses.data, quotations.data]);
@@ -905,9 +1023,12 @@ function ReportsPage() {
           </p>
         </div>
 
-        <Tabs defaultValue="customer_balances">
+        <Tabs defaultValue="zoho_profit_and_loss">
           <div className="no-print overflow-x-auto pb-1">
             <TabsList className="w-max min-w-full">
+              <TabsTrigger value="zoho_profit_and_loss">
+                <BarChart3 className="mr-1.5 size-3.5 text-primary" /> Profit and Loss (Zoho Books Sync)
+              </TabsTrigger>
               <TabsTrigger value="customer_balances">
                 <Users className="mr-1.5 size-3.5" /> Customer (Buyer) Balance Summary ({customerBalanceRows.length})
               </TabsTrigger>
@@ -922,6 +1043,19 @@ function ReportsPage() {
               </TabsTrigger>
             </TabsList>
           </div>
+
+          {/* 0. Official Zoho Books Profit and Loss Statement */}
+          <TabsContent value="zoho_profit_and_loss" className="mt-4">
+            <ZohoProfitLossView
+              from={from}
+              to={to}
+              onFromChange={setFrom}
+              onToChange={setTo}
+              expenses={zohoPLExpenses}
+              income={zohoPLIncome}
+              projectOptions={(projects.data ?? []).map((p) => ({ value: p.id, label: `${p.name} (${p.project_code})` }))}
+            />
+          </TabsContent>
 
           {/* 1. Customer (Buyer) Balance Summary */}
           <TabsContent value="customer_balances" className="mt-4">

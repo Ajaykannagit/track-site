@@ -38,6 +38,7 @@ import { AccountSummaryTab, type AccountHeadTransaction } from "@/components/Acc
 import { PassbookLedgerTab, type RawPassbookEvent } from "@/components/PassbookLedgerTab";
 import { Party360Dialog, type Party360Type } from "@/components/Party360Dialog";
 import { PrintableVoucherDialog, type PrintableVoucherData } from "@/components/PrintableVoucherDialog";
+import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 
 export const Route = createFileRoute("/_authenticated/accounts")({
@@ -422,9 +423,11 @@ function AccountsPage() {
   const canModify = canWriteFinance || isMD;
 
   
-// Map categories to standardized client heads
+// Map categories to standardized client heads (Zoho Books Chart of Accounts parity)
 const mapToAccountHead = (category: string): string => {
-  const c = (category || "").toLowerCase();
+  const trimmed = (category || "").trim();
+  const c = trimmed.toLowerCase();
+  if (c === "petrol expenses" || c === "petrol") return "Petrol Expenses";
   if (c.includes("market") || c.includes("advertis")) return "Advertising and Marketing";
   if (c.includes("audit")) return "Audit Fees";
   if (c.includes("auto") || c.includes("vehicle")) return "Automobile Expense";
@@ -432,17 +435,20 @@ const mapToAccountHead = (category: string): string => {
   if (c.includes("bank charge") || c.includes("bank fee")) return "Bank Fees and Charges";
   if (c.includes("commiss")) return "Commission";
   if (c.includes("consult")) return "Consultant Expense";
-  if (c.includes("fuel") || c.includes("diesel") || c.includes("petrol") || c.includes("mileage")) return "Fuel/Mileage";
-  if (c.includes("it") || c.includes("internet") || c.includes("software")) return "IT and Internet";
+  if (c.includes("fuel") || c.includes("diesel") || c.includes("petrol") || c.includes("mileage")) return "Fuel/Mileage Expenses";
+  if (c.includes("it") || c.includes("internet") || c.includes("software")) return "IT and Internet Expenses";
   if (c.includes("lodg") || c.includes("hotel") || c.includes("room")) return "Lodging";
   if (c.includes("food") || c.includes("meal") || c.includes("entertain")) return "Meals and Entertainment";
   if (c.includes("postage") || c.includes("courier")) return "Postage";
-  if (c.includes("consumab") || c.includes("tool") || c.includes("raw material") || c.includes("material")) return "Raw Materials and Consumables";
-  if (c.includes("rent") || c.includes("machin")) return "Rent";
+  if (c.includes("print") || c.includes("stationery")) return "Printing and Stationery Expense";
+  if (c.includes("consumab") || c.includes("tool") || c.includes("raw material") || c.includes("material")) return "Raw Materials And Consumables";
+  if (c.includes("salary") || c.includes("wage")) return "Salaries and Employee Wages";
+  if (c.includes("rent") || c.includes("machin")) return "Rent Expense";
   if (c.includes("repair") || c.includes("maint")) return "Repairs and Maintenance";
-  if (c.includes("tax") || c.includes("gst") || c.includes("tds")) return "Tax Paid";
-  if (c.includes("transport") || c.includes("loading") || c.includes("unloading")) return "Transportation";
-  if (c.includes("travel")) return "Travel";
+  if (c.includes("tax") || c.includes("gst") || c.includes("tds")) return "Tax Paid Expense";
+  if (c.includes("transport") || c.includes("loading") || c.includes("unloading")) return "Transportation Expense";
+  if (c.includes("travel")) return "Travel Expense";
+  if (c.includes("depreciation") || c.includes("amort")) return "Depreciation Expense";
   return category || "Other Expenses";
 };
 
@@ -730,7 +736,8 @@ const mapToAccountHead = (category: string): string => {
     for (const cp of clientPayments.data ?? []) {
       if ((cp as any).is_void || (cp as any).deleted_at) continue;
       const isReversal = cp.payment_category === "reversal";
-      const src = (cp.payment_source || cp.account_type || "bank").toLowerCase() === "petty_cash" ? "petty_cash" : "bank";
+      const rawSource = (cp.payment_source || cp.account_type || "bank").toLowerCase();
+      const src = (rawSource === "petty_cash" || rawSource === "cash") ? "petty_cash" : "bank";
       if (isReversal) {
         list.push({
           id: `cp-${cp.id}`,
@@ -2718,13 +2725,23 @@ const mapToAccountHead = (category: string): string => {
                 }}
                 fields={transferFields}
                 onSubmit={async (values) => {
+                  const fromAcc = values["from_account"] || "bank";
+                  const toAcc = values["to_account"] || "petty_cash";
+                  if (fromAcc === toAcc) {
+                    toast.error("Source and destination accounts must be different for a transfer.");
+                    return;
+                  }
                   const amount = Number(values["amount"] ?? 0);
+                  if (amount <= 0) {
+                    toast.error("Transfer amount must be greater than zero.");
+                    return;
+                  }
                   await saveTransfer.mutateAsync({
                     values: {
                       ...values,
                       project_id: values["project_id"] || null,
-                      from_account: values["from_account"] || "bank",
-                      to_account: values["to_account"] || "petty_cash",
+                      from_account: fromAcc,
+                      to_account: toAcc,
                       amount,
                       reference_number: values["reference_number"] || null,
                       remarks: values["remarks"] || null,

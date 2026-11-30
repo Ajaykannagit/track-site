@@ -247,9 +247,9 @@ function ProjectDetail() {
     (cp) =>
       !(cp as any).deleted_at &&
       !(cp as any).is_void &&
-      (cp.status === "received" ||
-        cp.status === "confirmed" ||
-        cp.status === "completed" ||
+      (cp.status?.toLowerCase() === "received" ||
+        cp.status?.toLowerCase() === "confirmed" ||
+        cp.status?.toLowerCase() === "completed" ||
         !cp.status)
   );
   const totalReceived = sum(validReceipts, (cp) => {
@@ -264,7 +264,16 @@ function ProjectDetail() {
 
   const labourWage = sum((attendance.data ?? []).filter((a) => !(a as any).is_void && !(a as any).deleted_at), (a) => a.calculated_wage);
   const materialCost = sum((receipts.data ?? []).filter((r) => !(r as any).is_void && !(r as any).deleted_at), (r) => r.total_amount);
-  const contractorCost = sum((bills.data ?? []).filter((b) => !(b as any).is_void && !(b as any).deleted_at && b.status !== 'rejected'), (b) => b.net_amount);
+  const contractorCost = sum(
+    (bills.data ?? []).filter(
+      (b) =>
+        !(b as any).is_void &&
+        !(b as any).deleted_at &&
+        b.status !== "rejected" &&
+        b.status !== "draft"
+    ),
+    (b) => b.net_amount
+  );
   const validExpenses = useMemo(
     () => (expenses.data ?? []).filter((e) => !(e as any).is_void && !(e as any).deleted_at),
     [expenses.data]
@@ -565,7 +574,11 @@ function ProjectDetail() {
             label="Profit"
             value={currency(profit)}
             tone={profit >= 0 ? "success" : "destructive"}
-            hint={totalContractValue ? `${((profit / totalContractValue) * 100).toFixed(1)}% margin` : "No contract value"}
+            hint={
+              totalContractValue > 0
+                ? `${((profit / totalContractValue) * 100).toFixed(1)}% margin`
+                : "No contract value"
+            }
           />
           <StatCard
             label="Budget allotted"
