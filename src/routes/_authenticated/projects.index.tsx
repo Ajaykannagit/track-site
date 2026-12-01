@@ -327,7 +327,7 @@ function ProjectsPage() {
       {/* Filters Bar */}
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-          <TabsList className="no-print flex-wrap">
+          <TabsList className="no-print flex-wrap h-auto gap-1">
             {(() => {
               const baseList = clientFilter === "all"
                 ? (projects.data ?? [])

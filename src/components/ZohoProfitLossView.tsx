@@ -46,8 +46,8 @@ export interface ZohoPLExpenseItem {
   account: string;
   amount: number;
   project_id?: string | null;
-  projectName?: string;
-  party?: string;
+  projectName?: string | undefined;
+  party?: string | undefined;
   reference_number?: string;
   notes?: string;
   payment_source?: string;
@@ -64,8 +64,8 @@ interface ZohoProfitLossViewProps {
     date: string;
     account: string;
     amount: number;
-    projectName?: string;
-    party?: string;
+    projectName?: string | undefined;
+    party?: string | undefined;
   }[];
   projectOptions?: { value: string; label: string }[];
 }
@@ -145,9 +145,9 @@ export function ZohoProfitLossView({
     }));
 
     const cols: CsvColumn<(typeof rows)[0]>[] = [
-      { key: "account", label: "ACCOUNT" },
-      { key: "transactions", label: "TRANSACTIONS" },
-      { key: "total", label: "TOTAL (INR)", format: (v) => Number(v || 0).toFixed(2) },
+      { header: "ACCOUNT", value: (r) => r.account },
+      { header: "TRANSACTIONS", value: (r) => r.transactions },
+      { header: "TOTAL (INR)", value: (r) => Number(r.total || 0).toFixed(2) },
     ];
 
     downloadCsv(`Zoho_Books_Profit_and_Loss_${from}_to_${to}.csv`, rows, cols);
