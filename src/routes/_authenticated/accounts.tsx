@@ -1024,9 +1024,32 @@ const mapToAccountHead = (category: string): string => {
       });
     }
 
-    // 5. Contractor Payments (Vendor Payment)
+    // 5. Contractor Payments (Vendor Payment) — consolidate group payments into 1 bank passbook entry
+    const groupedConPayments = new Map<
+      string,
+      { first: any; total: number; count: number; projects: Set<string> }
+    >();
     for (const cp of contractorPayments.data ?? []) {
       if ((cp as any).is_void || (cp as any).deleted_at) continue;
+      const gpId = (cp as any).group_payment_id as string | null | undefined;
+      if (gpId) {
+        const existing = groupedConPayments.get(gpId);
+        if (existing) {
+          existing.total += Number(cp.amount || 0);
+          existing.count += 1;
+          if (cp.project_id) existing.projects.add(cp.project_id);
+        } else {
+          const projects = new Set<string>();
+          if (cp.project_id) projects.add(cp.project_id);
+          groupedConPayments.set(gpId, {
+            first: cp,
+            total: Number(cp.amount || 0),
+            count: 1,
+            projects,
+          });
+        }
+        continue;
+      }
       const src: "bank" | "petty_cash" =
         ((cp as any).payment_source || "bank").toLowerCase() === "petty_cash"
           ? "petty_cash"
@@ -1043,6 +1066,28 @@ const mapToAccountHead = (category: string): string => {
         walletName: defaultWallet(src, (cp as any).wallet_name),
         deposit: 0,
         withdrawal: Number(cp.amount || 0),
+        partyType: "contractor",
+        partyId: cp.contractor_id,
+      });
+    }
+    for (const [gpId, grp] of groupedConPayments.entries()) {
+      const cp = grp.first;
+      const src: "bank" | "petty_cash" =
+        ((cp as any).payment_source || "bank").toLowerCase() === "petty_cash"
+          ? "petty_cash"
+          : "bank";
+      events.push({
+        id: `conp-grp-${gpId}`,
+        date: cp.payment_date,
+        refNumber: cp.reference_number || "GPAY",
+        type: "Group Vendor Payment (Contractor)",
+        subLabel: `Vendor: ${contractorName(cp.contractor_id)} (${grp.count} allocations)`,
+        projectName: grp.projects.size > 1 ? "Multiple Projects" : projectName(cp.project_id),
+        projectId: grp.projects.size > 1 ? null : cp.project_id,
+        accountSource: src,
+        walletName: defaultWallet(src, (cp as any).wallet_name),
+        deposit: 0,
+        withdrawal: grp.total,
         partyType: "contractor",
         partyId: cp.contractor_id,
       });
@@ -1853,6 +1898,11 @@ const mapToAccountHead = (category: string): string => {
       <PageHeader
         title="Accounts & Cash"
         description="Site expenses, petty cash movement and daily closing balances."
+        actions={
+          <Button variant="outline" size="sm" onClick={() => setMultiExpenseOpen(true)}>
+            <Plus className="mr-1.5 size-4" /> Multi-Item Expense
+          </Button>
+        }
       />
 
       <div className="no-print mb-4 flex flex-wrap items-end gap-3">

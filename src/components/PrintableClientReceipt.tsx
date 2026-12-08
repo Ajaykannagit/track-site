@@ -137,6 +137,9 @@ export function PrintableClientReceipt({
                 <h1 className="text-2xl font-black tracking-tight text-slate-900">
                   BRICKWELD PRIVATE LIMITED
                 </h1>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  No:74/36 G.K.D Nager, Bagalur Road, Hosur, Tamil Nadu 635109 · GSTIN: 33AAOCB3181E1ZU
+                </p>
                 <p className="text-xs uppercase tracking-wider text-slate-600 font-semibold mt-0.5">
                   Civil • Interior • Fabrication • Infrastructure Control
                 </p>

@@ -174,6 +174,13 @@ function ReportsPage() {
   const wagePayments = useRows<any>("labour_wage_payments", {
     enabled: permissions.canViewProfitAndLoss,
   });
+  const weeklyAdjustments = useRows<any>("weekly_wage_adjustments", {
+    filters: [
+      { col: "week_start_date", op: "gte", value: from },
+      { col: "week_start_date", op: "lte", value: to },
+    ],
+    enabled: permissions.canViewProfitAndLoss,
+  });
 
   // Tab 2: Customer (Buyer) Balance Summary (Zoho Receivables Report)
   const customerBalanceRows = useMemo(() => {
@@ -354,6 +361,14 @@ function ReportsPage() {
       if (c.includes("salary") || c.includes("wage")) return "Salaries and Employee Wages";
       if (c.includes("rent") || c.includes("machin")) return "Rent Expense";
       if (c.includes("repair") || c.includes("maint")) return "Repairs and Maintenance";
+      if (c.includes("input igst")) return "Input IGST";
+      if (c.includes("input cgst")) return "Input CGST";
+      if (c.includes("input sgst")) return "Input SGST";
+      if (c.includes("input gst") || c.includes("input tax")) return "Input Tax Credits";
+      if (c.includes("output igst")) return "Output IGST";
+      if (c.includes("output cgst")) return "Output CGST";
+      if (c.includes("output sgst")) return "Output SGST";
+      if (c.includes("output gst") || c.includes("gst payable")) return "GST Payable";
       if (c.includes("tax") || c.includes("gst") || c.includes("tds")) return "Tax Paid Expense";
       if (c.includes("transport") || c.includes("loading") || c.includes("unloading")) return "Transportation Expense";
       if (c.includes("travel")) return "Travel Expense";
@@ -425,8 +440,36 @@ function ReportsPage() {
       }
     }
 
+    // 5. Weekly Wage Adjustments -> Transportation Expense (bus_petrol) & Employee Advance (advance_paid)
+    for (const adj of weeklyAdjustments.data ?? []) {
+      const busAmt = Number(adj.bus_petrol || 0);
+      if (busAmt > 0) {
+        list.push({
+          id: `adj-bus-${adj.id}`,
+          date: adj.week_start_date,
+          account: "Transportation Expense",
+          amount: busAmt,
+          project_id: null,
+          party: "Labour Transport",
+          notes: "Weekly Transport Expenses",
+        });
+      }
+      const advAmt = Number(adj.advance_paid || 0);
+      if (advAmt > 0) {
+        list.push({
+          id: `adj-adv-${adj.id}`,
+          date: adj.week_start_date,
+          account: "Employee Advance",
+          amount: advAmt,
+          project_id: null,
+          party: "Employee Advance",
+          notes: "Weekly Employee Advance",
+        });
+      }
+    }
+
     return list;
-  }, [expenses.data, receipts.data, bills.data, attendance.data, projects.data]);
+  }, [expenses.data, receipts.data, bills.data, attendance.data, projects.data, weeklyAdjustments.data]);
 
   const zohoPLIncome = useMemo(() => {
     return (clientPayments.data ?? [])

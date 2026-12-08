@@ -431,6 +431,13 @@ function ProjectDetail() {
       ],
     },
     { name: "description", label: "Detailed Scope of Work", type: "textarea" },
+    {
+      name: "terms_and_conditions",
+      label: "Terms & Conditions",
+      type: "textarea",
+      placeholder:
+        "1. Payment Conditions: 50% mobilization advance along with work order and balance as per RA Bills.\n2. Work will commence within 2 to 3 days after receiving confirmed PO.",
+    },
   ];
 
   return (

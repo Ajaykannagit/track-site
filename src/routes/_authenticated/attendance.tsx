@@ -528,23 +528,32 @@ function AttendanceWeeklySheetPage() {
     try {
       // Look up any existing row from the base table (active first, or soft-deleted if re-entering):
       // attendance_view masks wage_rate as 0 for non-finance roles, which would otherwise look "unpriced".
-      const { data: activeAtt } = await (typedSupabase as any)
+      const targetProjectId = siteInput && siteInput !== "none" ? siteInput : null;
+      let activeQuery = (typedSupabase as any)
         .from("attendance")
         .select("id, wage_rate, deleted_at")
         .eq("employee_id", employee.id)
         .eq("attendance_date", iso)
-        .is("deleted_at", null)
+        .is("deleted_at", null);
+      activeQuery = targetProjectId
+        ? activeQuery.eq("project_id", targetProjectId)
+        : activeQuery.is("project_id", null);
+      const { data: activeAtt } = await activeQuery
         .order("updated_at", { ascending: false })
         .limit(1)
         .maybeSingle();
 
       let dbAtt = activeAtt;
       if (!dbAtt && !existing?.id) {
-        const { data: deletedAtt } = await (typedSupabase as any)
+        let deletedQuery = (typedSupabase as any)
           .from("attendance")
           .select("id, wage_rate, deleted_at")
           .eq("employee_id", employee.id)
-          .eq("attendance_date", iso)
+          .eq("attendance_date", iso);
+        deletedQuery = targetProjectId
+          ? deletedQuery.eq("project_id", targetProjectId)
+          : deletedQuery.is("project_id", null);
+        const { data: deletedAtt } = await deletedQuery
           .order("updated_at", { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -804,11 +813,15 @@ function AttendanceWeeklySheetPage() {
         if (rowId) {
           ({ error } = await supabase.from("attendance").update(cleanPayload).eq("id", rowId));
         } else {
-          const { data: dbAtt } = await supabase
+          let bulkQuery = supabase
             .from("attendance")
             .select("id")
             .eq("employee_id", row.employee_id)
-            .eq("attendance_date", row.attendance_date)
+            .eq("attendance_date", row.attendance_date);
+          bulkQuery = row.project_id
+            ? bulkQuery.eq("project_id", row.project_id)
+            : bulkQuery.is("project_id", null);
+          const { data: dbAtt } = await bulkQuery
             .order("updated_at", { ascending: false })
             .limit(1)
             .maybeSingle();
