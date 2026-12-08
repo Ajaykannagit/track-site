@@ -338,7 +338,7 @@ export function MultiMaterialReceiptDialog({
               0
             );
             // Include current receipt's total_amount if it's new and not yet in poReceipts
-            const existingInDb = (poReceipts ?? []).some((r: any) => r.id === savedReceiptId);
+            const existingInDb = (poReceipts ?? []).some((r: any) => r.id === receiptId);
             const totalReceivedToDate = existingInDb
               ? receivedTotal
               : receivedTotal + totalAmount;
