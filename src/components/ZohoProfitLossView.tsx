@@ -67,6 +67,11 @@ interface ZohoProfitLossViewProps {
     projectName?: string | undefined;
     party?: string | undefined;
   }[];
+  equitySummary?: {
+    investments: number;
+    drawings: number;
+    net: number;
+  };
   projectOptions?: { value: string; label: string }[];
 }
 
@@ -77,6 +82,7 @@ export function ZohoProfitLossView({
   onToChange,
   expenses,
   income = [],
+  equitySummary,
   projectOptions = [],
 }: ZohoProfitLossViewProps) {
   const [selectedProject, setSelectedProject] = useState<string>("all");
@@ -278,6 +284,34 @@ export function ZohoProfitLossView({
           </CardContent>
         </Card>
       </div>
+
+      {equitySummary && (
+        <Card className="shadow-none">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-bold">
+              Equity &amp; Capital Movements (Investments &amp; Drawings)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-3 text-sm">
+            <div>
+              <div className="text-xs text-muted-foreground">Investments (Capital Introduced)</div>
+              <div className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                {currency(equitySummary.investments)}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">Drawings (Owner Withdrawals)</div>
+              <div className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                {currency(equitySummary.drawings)}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">Net Equity Movement</div>
+              <div className="font-mono font-semibold">{currency(equitySummary.net)}</div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Zoho Books Style Clean Profit & Loss Statement Table */}
       <div className="rounded-xl border bg-card overflow-hidden shadow-xs">

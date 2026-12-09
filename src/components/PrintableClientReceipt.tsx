@@ -251,9 +251,18 @@ export function PrintableClientReceipt({
                 <p className="text-[10px] text-slate-500">Accounts Department</p>
               </div>
 
+              <div className="text-left text-[11px] text-slate-700 space-y-0.5">
+                <p className="font-bold text-slate-900 uppercase tracking-wider">Company&apos;s Bank Details</p>
+                <p>A/c Holder&apos;s Name: Brickweld Private Limited</p>
+                <p>Account Number: 2052975909</p>
+                <p>Bank Name: Kotak Mahindra Bank Ltd</p>
+                <p>Branch &amp; IFSC: Bagalur Road, Hosur &amp; KKBK0008810</p>
+              </div>
+
               <div className="text-center">
+                <p className="text-xs font-bold text-slate-900 mb-6">Mr. T. Rajesh</p>
                 <div className="w-48 border-b border-slate-400 mb-1" />
-                <p className="text-xs font-semibold text-slate-800">Authorized Signatory</p>
+                <p className="text-xs font-semibold text-slate-800">Authorized Signature</p>
                 <p className="text-[10px] text-slate-500">For BRICKWELD PRIVATE LIMITED</p>
               </div>
             </div>

@@ -369,6 +369,14 @@ function ReportsPage() {
       if (c.includes("output cgst")) return "Output CGST";
       if (c.includes("output sgst")) return "Output SGST";
       if (c.includes("output gst") || c.includes("gst payable")) return "GST Payable";
+      if (c.includes("drawing")) return "Drawings";
+      if (c.includes("owner") && c.includes("equity")) return "Owner's Equity";
+      if (c.includes("retained earning")) return "Retained Earnings";
+      if (c.includes("opening balance offset")) return "Opening Balance Offset";
+      if (c.includes("investment")) return "Investments";
+      if (c.includes("distribution")) return "Distributions";
+      if (c.includes("capital stock")) return "Capital Stock";
+      if (c.includes("dividend")) return "Dividends Paid";
       if (c.includes("tax") || c.includes("gst") || c.includes("tds")) return "Tax Paid Expense";
       if (c.includes("transport") || c.includes("loading") || c.includes("unloading")) return "Transportation Expense";
       if (c.includes("travel")) return "Travel Expense";
@@ -483,6 +491,21 @@ function ReportsPage() {
         party: cp.receipt_number || "Client Receipt",
       }));
   }, [clientPayments.data, from, to, projects.data]);
+
+  const zohoPLEquity = useMemo(() => {
+    let investments = 0;
+    let drawings = 0;
+    for (const inv of mdInvestments.data ?? []) {
+      if ((inv as any).is_void || (inv as any).deleted_at) continue;
+      if (inv.investment_date < from || inv.investment_date > to) continue;
+      if ((inv as any).transaction_type === "drawing") {
+        drawings += Number(inv.amount || 0);
+      } else {
+        investments += Number(inv.amount || 0);
+      }
+    }
+    return { investments, drawings, net: investments - drawings };
+  }, [mdInvestments.data, from, to]);
 
   const loading =
     projects.isLoading ||
@@ -1096,6 +1119,7 @@ function ReportsPage() {
               onToChange={setTo}
               expenses={zohoPLExpenses}
               income={zohoPLIncome}
+              equitySummary={zohoPLEquity}
               projectOptions={(projects.data ?? []).map((p) => ({ value: p.id, label: `${p.name} (${p.project_code})` }))}
             />
           </TabsContent>

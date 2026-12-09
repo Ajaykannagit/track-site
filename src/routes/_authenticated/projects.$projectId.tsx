@@ -420,6 +420,15 @@ function ProjectDetail() {
     { name: "amount", label: "Quotation Amount (₹)", type: "number", required: true },
     { name: "quotation_date", label: "Quotation Date", type: "date", required: true },
     {
+      name: "tax_type",
+      label: "Tax Type (GST / IGST)",
+      type: "select",
+      options: [
+        { value: "cgst_sgst", label: "CGST + SGST (Intra-State / Tamil Nadu)" },
+        { value: "igst", label: "IGST (Inter-State / Karnataka & Other States)" },
+      ],
+    },
+    {
       name: "status",
       label: "Status",
       type: "select",
