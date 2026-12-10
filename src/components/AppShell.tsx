@@ -14,6 +14,8 @@ import {
   Shield,
   Menu,
   LogOut,
+  FileText,
+  BookOpen,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, ROLE_LABEL } from "@/lib/auth";
@@ -27,6 +29,8 @@ const NAV = [
   { to: "/projects", label: "Projects", icon: Building2 },
   { to: "/attendance", label: "Attendance", icon: CalendarCheck },
   { to: "/accounts", label: "Accounts & Cash", icon: Receipt },
+  { to: "/sales", label: "Sales & GST", icon: FileText },
+  { to: "/journals", label: "Journals & Locking", icon: BookOpen },
   { to: "/materials", label: "Materials", icon: Package },
   { to: "/contractors", label: "Contractors", icon: HardHat },
   { to: "/masters", label: "Masters", icon: Users },
@@ -43,7 +47,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
     if (item.to === "/dashboard") return isMD;
     if (item.to === "/projects") return permissions.canViewProjects;
     if (item.to === "/attendance") return permissions.canEnterAttendance || permissions.canViewWagesAndPayments;
-    if (item.to === "/accounts") return permissions.canViewMaterialContractorCosts;
+    if (item.to === "/accounts" || item.to === "/sales" || item.to === "/journals") return permissions.canViewMaterialContractorCosts;
     if (item.to === "/reports") return permissions.canViewProfitAndLoss; // Reports & P&L is MD-only
     if (item.to === "/materials" || item.to === "/contractors" || item.to === "/masters") return permissions.canViewMaterialsAndContractors;
     if (item.to === "/settings") return isMD || permissions.canManageUsers;
